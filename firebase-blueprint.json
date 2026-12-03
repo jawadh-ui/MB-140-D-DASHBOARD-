@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "CockpitProfile": {
+      "title": "CockpitProfile",
+      "description": "User-synced MB 140 D cockpit preferences, calibration offsets, and cumulative odometer state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this cockpit profile."
+        },
+        "totalOdometerKm": {
+          "type": "number",
+          "description": "Cumulative distance tracked in kilometers."
+        },
+        "tripAKm": {
+          "type": "number",
+          "description": "Current Trip A distance in kilometers."
+        },
+        "tripBKm": {
+          "type": "number",
+          "description": "Current Trip B distance in kilometers."
+        },
+        "driveDurationSec": {
+          "type": "integer",
+          "description": "Elapsed drive duration for Trip A in seconds."
+        },
+        "maxSpeedKmh": {
+          "type": "number",
+          "description": "Peak speed recorded in km/h."
+        },
+        "speedUnit": {
+          "type": "string",
+          "enum": ["KMH", "MPH"],
+          "description": "Display speed unit preference."
+        },
+        "driveMode": {
+          "type": "string",
+          "enum": ["COMFORT", "SPORT"],
+          "description": "Cockpit gauge visual profile."
+        },
+        "darkTheme": {
+          "type": "boolean",
+          "description": "Whether night drive frosted dark mode is enabled."
+        },
+        "keepScreenOn": {
+          "type": "boolean",
+          "description": "Whether the dashboard keeps the screen awake."
+        },
+        "pitchOffsetDeg": {
+          "type": "number",
+          "description": "Calibrated mount pitch offset in degrees."
+        },
+        "rollOffsetDeg": {
+          "type": "number",
+          "description": "Calibrated mount roll offset in degrees."
+        },
+        "pinnedPackages": {
+          "type": "array",
+          "description": "Up to 4 pinned Android package names for quick dock launch."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created; client submits FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was updated; client submits FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "totalOdometerKm",
+        "tripAKm",
+        "tripBKm",
+        "driveDurationSec",
+        "maxSpeedKmh",
+        "speedUnit",
+        "driveMode",
+        "darkTheme",
+        "keepScreenOn",
+        "pitchOffsetDeg",
+        "rollOffsetDeg",
+        "pinnedPackages",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TripLog": {
+      "title": "TripLog",
+      "description": "Saved driving trip summary synced to the user's cloud history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this trip log."
+        },
+        "label": {
+          "type": "string",
+          "description": "Short descriptive trip label."
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Trip distance in kilometers."
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Trip duration in seconds."
+        },
+        "maxSpeedKmh": {
+          "type": "number",
+          "description": "Maximum speed during the trip in km/h."
+        },
+        "avgSpeedKmh": {
+          "type": "number",
+          "description": "Average moving speed in km/h."
+        },
+        "peakG": {
+          "type": "number",
+          "description": "Peak combined G-force recorded during the trip."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when trip was saved; client submits FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when trip was updated; client submits FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "label",
+        "distanceKm",
+        "durationSec",
+        "maxSpeedKmh",
+        "avgSpeedKmh",
+        "peakG",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CockpitProfile" },
+      "description": "Per-user MB 140 D cockpit profile, calibration, and odometer progress."
+    },
+    "/users/{userId}/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/TripLog" },
+      "description": "User-owned saved trip logs."
+    }
+  }
+}

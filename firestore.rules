@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCockpitProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.totalOdometerKm is number && data.totalOdometerKm >= 0 && data.totalOdometerKm <= 5000000 &&
+             data.tripAKm is number && data.tripAKm >= 0 && data.tripAKm <= 1000000 &&
+             data.tripBKm is number && data.tripBKm >= 0 && data.tripBKm <= 1000000 &&
+             data.driveDurationSec is int && data.driveDurationSec >= 0 && data.driveDurationSec <= 100000000 &&
+             data.maxSpeedKmh is number && data.maxSpeedKmh >= 0 && data.maxSpeedKmh <= 400 &&
+             data.speedUnit is string && data.speedUnit in ['KMH', 'MPH'] &&
+             data.driveMode is string && data.driveMode in ['COMFORT', 'SPORT'] &&
+             data.darkTheme is bool &&
+             data.keepScreenOn is bool &&
+             data.pitchOffsetDeg is number && data.pitchOffsetDeg >= -60 && data.pitchOffsetDeg <= 60 &&
+             data.rollOffsetDeg is number && data.rollOffsetDeg >= -60 && data.rollOffsetDeg <= 60 &&
+             data.pinnedPackages is list && data.pinnedPackages.size() <= 4 &&
+             (data.pinnedPackages.size() == 0 || (data.pinnedPackages[0] is string && data.pinnedPackages[0].size() <= 160)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTripLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 100000 &&
+             data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 10000000 &&
+             data.maxSpeedKmh is number && data.maxSpeedKmh >= 0 && data.maxSpeedKmh <= 400 &&
+             data.avgSpeedKmh is number && data.avgSpeedKmh >= 0 && data.avgSpeedKmh <= 400 &&
+             data.peakG is number && data.peakG >= 0 && data.peakG <= 10 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'totalOdometerKm', 'tripAKm', 'tripBKm',
+                         'driveDurationSec', 'maxSpeedKmh', 'speedUnit', 'driveMode',
+                         'darkTheme', 'keepScreenOn', 'pitchOffsetDeg', 'rollOffsetDeg',
+                         'pinnedPackages', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'totalOdometerKm', 'tripAKm', 'tripBKm',
+                         'driveDurationSec', 'maxSpeedKmh', 'speedUnit', 'driveMode',
+                         'darkTheme', 'keepScreenOn', 'pitchOffsetDeg', 'rollOffsetDeg',
+                         'pinnedPackages', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCockpitProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCockpitProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'totalOdometerKm', 'tripAKm', 'tripBKm',
+                         'driveDurationSec', 'maxSpeedKmh', 'speedUnit', 'driveMode',
+                         'darkTheme', 'keepScreenOn', 'pitchOffsetDeg', 'rollOffsetDeg',
+                         'pinnedPackages', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /trips/{tripId} {
+        allow get: if isOwner(userId) && isValidId(tripId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(tripId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'label', 'distanceKm', 'durationSec',
+                           'maxSpeedKmh', 'avgSpeedKmh', 'peakG', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'label', 'distanceKm', 'durationSec',
+                           'maxSpeedKmh', 'avgSpeedKmh', 'peakG', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTripLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(tripId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTripLog(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'label', 'distanceKm', 'durationSec',
+                           'maxSpeedKmh', 'avgSpeedKmh', 'peakG', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(tripId);
+      }
+    }
+  }
+}

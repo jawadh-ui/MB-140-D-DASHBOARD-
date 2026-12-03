@@ -1,0 +1,6 @@
+{
+  "name": "MB140 Cockpit",
+  "description": "Tesla-inspired digital dashboard for the 2000 Mercedes-Benz MB 140 D featuring live GPS speedometer, accelerometer G-force & inclinometer telemetry, Google Maps, and full Android app launcher.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
